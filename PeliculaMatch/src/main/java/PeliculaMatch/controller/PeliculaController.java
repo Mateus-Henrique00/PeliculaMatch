@@ -1,6 +1,9 @@
 package PeliculaMatch.controller;
 
+import PeliculaMatch.DTO.AparelhoResponse;
 import PeliculaMatch.model.Aparelho;
+import PeliculaMatch.repository.AparelhoRepository;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import PeliculaMatch.service.PeliculaService;
 
@@ -11,9 +14,11 @@ import java.util.List;
 public class PeliculaController {
 
     private final PeliculaService peliculaService;
+    private final AparelhoRepository aparelhoRepository;
 
-    public PeliculaController(PeliculaService peliculaService) {
+    public PeliculaController(PeliculaService peliculaService, AparelhoRepository aparelhoRepository) {
         this.peliculaService = peliculaService;
+        this.aparelhoRepository = aparelhoRepository;
     }
 
     @GetMapping("/teste")
@@ -41,4 +46,83 @@ public class PeliculaController {
     public Aparelho addCompativel(@PathVariable Long id1, @PathVariable Long id2 ){
         return peliculaService.adicionarCompatibidade(id1,id2);
     }
+
+
+
+    @GetMapping("/compativeis")
+    public ResponseEntity<List<AparelhoResponse>> buscarCompativeis(
+            @RequestParam String modelo) {
+
+        List<AparelhoResponse> resultado =
+                peliculaService.buscarCompativeis(modelo)
+                        .stream()
+                        .map(aparelho -> new AparelhoResponse(
+                                aparelho.getId(),
+                                aparelho.getModelo(),
+                                aparelho.getMarca()
+                        ))
+                        .toList();
+
+        return ResponseEntity.ok(resultado);
+    }
+
+
+    @GetMapping("/pesquisar")
+    public ResponseEntity<List<AparelhoResponse>> pesquisarModelos(
+            @RequestParam String modelo) {
+
+        List<AparelhoResponse> resultado =
+                peliculaService.pesquisarModelos(modelo)
+                        .stream()
+                        .map(aparelho -> new AparelhoResponse(
+                                aparelho.getId(),
+                                aparelho.getModelo(),
+                                aparelho.getMarca()
+                        ))
+                        .toList();
+
+        return ResponseEntity.ok(resultado);
+    }
+
+
+    @GetMapping("/{id}/compativeis")
+    public ResponseEntity<List<AparelhoResponse>> buscarCompativeisPorId(
+            @PathVariable Long id) {
+
+        List<AparelhoResponse> resultado = peliculaService
+                .buscarCompativeisPorId(id)
+                .stream()
+                .map(aparelho -> new AparelhoResponse(
+                        aparelho.getId(),
+                        aparelho.getModelo(),
+                        aparelho.getMarca()
+                ))
+                .toList();
+
+        return ResponseEntity.ok(resultado);
+    }
+
+
+    @GetMapping("/aparelhos")
+    public List<AparelhoResponse> listarAparelhos(
+            @RequestParam(required = false) String marca
+    ) {
+        List<Aparelho> aparelhos =
+                marca == null || marca.isBlank()
+                        ? aparelhoRepository.findAllByOrderByModeloAsc()
+                        : aparelhoRepository
+                        .findByMarcaIgnoreCaseOrderByModeloAsc(marca);
+
+        return aparelhos.stream()
+                .map(a -> new AparelhoResponse(
+                        a.getId(),
+                        a.getModelo(),
+                        a.getMarca()
+                ))
+                .toList();
+    }
+
+
+
+
 }
